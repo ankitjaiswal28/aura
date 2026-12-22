@@ -49,6 +49,7 @@ device/UI concerns — don't duplicate backend logic here.
 ## Docs map
 | File | Purpose |
 |---|---|
+| `PRD.md` | What this repo must do, scope, non-goals, acceptance criteria and open questions (read before starting a feature) |
 | `ARCHITECTURE.md` | JS vs native-module split, which sprint each native module belongs to |
 | `DESIGN.md` | Theme tokens, components, motion rules — read before any UI work (`src/theme/` is created with the first UI task) |
 | `SPRINT_STATUS.md` | Current sprint + open checklist items (source of truth) |
