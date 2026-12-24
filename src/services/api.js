@@ -10,10 +10,26 @@
 
 export const API_BASE_URL = 'http://10.0.2.2:11023';
 
-export async function checkBackendHealth() {
-  const res = await fetch(`${API_BASE_URL}/health`);
-  if (!res.ok) {
-    throw new Error(`Backend health check failed: ${res.status}`);
+const REQUEST_TIMEOUT_MS = 8000;
+
+// Android's fetch has no timeout of its own, so every backend call goes
+// through here. The timer also covers reading the response body.
+async function request(path) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      throw new Error(`Backend request ${path} failed: ${res.status}`);
+    }
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
   }
-  return res.json();
+}
+
+export function checkBackendHealth() {
+  return request('/health');
 }
