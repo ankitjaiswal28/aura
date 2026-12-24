@@ -40,7 +40,7 @@ right now — don't start unrelated work in it just because a session is open.
 - [x] requirements.txt, .env.example
 - [x] Database schema — Liquibase (XML master changelog + versioned formatted-SQL changesets, matching ecm-backend's convention) for users, tasks, task_history, reminders, mom_records, command_log, linked_accounts, bill_schedules, known_people, voice_profiles (verified: applies and rolls back cleanly against Postgres 16)
 - [x] Local STT (Whisper) working standalone (`scripts/transcribe.py`, faster-whisper `small` on CPU; Hindi/English mix accuracy is weak — revisit before Sprint 2)
-- [ ] Local TTS (Piper) working standalone
+- [x] Local TTS (Piper) working standalone (`scripts/speak.py`, voice `en_US-ryan-medium`; reads Hindi badly)
 
 **Web**
 - [x] Next.js shell created (JavaScript)
@@ -68,4 +68,4 @@ condensed version Claude Code actually needs.
 The same file exists in `aura-backend`, `aura-web` and the mobile project (`AURA`, in both `Mobile App` and `Mobile App\AURA`).
 When you tick a box in one repo, copy the updated file over the other two
 (or tell the user to) so every Claude Code session sees the same state.
-Last synced: 2026-12-11 (projects renamed and moved to D:\Personal\My Projects).
+Last synced: 2026-12-24 (projects renamed and moved to D:\Personal\My Projects).
