@@ -57,9 +57,9 @@ Active in every release, R0–R9 (see `SPRINT_STATUS.md`). Build only the curren
 ## 8. Acceptance — Sprint 1 (R0 Foundation)
 - [x] Real React Native project generated: `AURA` (RN 0.89.0, package `com.aura`).
 - [x] Emulator created (Pixel 8, API 36) and visible to `adb devices`.
-- [ ] Generated TypeScript (`App.tsx`, `tsconfig.json`) converted to JavaScript.
-- [ ] Starter files applied (`App.js`, `src/screens/HomeScreen.js`, `src/services/api.js`, `src/native/README.md`).
-- [ ] App runs on the emulator and the backend health check shows green.
+- [x] Generated TypeScript (`App.tsx`, `tsconfig.json`) converted to JavaScript.
+- [x] Starter files applied (`App.js`, `src/screens/HomeScreen.js`, `src/services/api.js`, `src/native/README.md`).
+- [x] App runs on the emulator and the backend health check shows green.
 
 ## 9. Open questions
 1. **Aadhaar/PAN:** earlier decision was device-only; the architecture says server-side in a hardened S3 bucket. Which one, and does the mobile doc's "never on-device" line stand?

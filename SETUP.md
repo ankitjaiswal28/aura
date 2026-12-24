@@ -1,12 +1,29 @@
 # AURA (Jarvis mobile app) — Setup
 
 This folder is the React Native project (React Native 0.89.0, Android package
-`com.aura`). Its parent `Mobile App` is the git root. This file is `SETUP.md`
-because React Native already generated its own `README.md` here.
+`com.aura`), and it is the git root.
 
 Read first: `CLAUDE.md` → `ARCHITECTURE.md` → `DESIGN.md` → `SPRINT_STATUS.md`.
 
 ## Run it (Windows, Android emulator)
+Quick way, from this folder in PowerShell. Start the backend first.
+
+```
+.\aura.bat start     # emulator, Metro, build and launch
+.\aura.bat status
+.\aura.bat stop      # emulator and Metro
+```
+
+If Gradle fails with "Unable to establish loopback connection", Java cannot
+create its socket file in `AppData\Local\Temp`. `aura.bat` works around this;
+for manual commands, set this first:
+
+```
+$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=$($env:USERPROFILE -replace '\\','/')/.gradle/sock"
+```
+
+The folder `.gradle\sock` in your user profile must exist. The manual steps:
+
 Prerequisites (already set up): Node, JDK 17, Android Studio with the SDK,
 and the Pixel 8 emulator (API 36).
 
