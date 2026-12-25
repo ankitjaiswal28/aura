@@ -1,85 +1,104 @@
 # AURA (Jarvis Mobile) — Architecture
 
-## Overview
-The mobile app is where Jarvis actually "lives" day to day — it owns the microphone, the camera, the notification shade, and the device's native capabilities. Everything that requires being *on the phone itself* (not just calling an API) lives here; everything else is delegated to the backend.
+The mobile app owns the microphone, the screen and (later) the device's native
+capabilities. Reasoning and data live in `aura-backend`.
+
+**Built** means it is in the code today (end of Sprint 2). **Planned** means it
+is not written yet.
+
+## Built today
 
 ```
-┌───────────────────────────────────────────┐
-│              Jarvis Mobile (RN)              │
-├───────────────────────────────────────────┤
-│  JS/React Native layer                       │
-│  ├─ src/screens/       (Home, Inbox, Tasks…) │
-│  ├─ src/services/api.js (backend calls)      │
-│  └─ src/native/         (native module bridges)│
-├───────────────────────────────────────────┤
-│  Native Android layer (Kotlin)               │
-│  ├─ NotificationListenerService              │
-│  ├─ AccessibilityService                     │
-│  ├─ ForegroundMicService                     │
-│  └─ AndroidTVControlModule (Cast + ADB)      │
-└───────────────────────────────────────────┘
-                    │
-                    ▼
-            Jarvis Backend (FastAPI)
+┌──────────────────────────────────────────────┐
+│ React Native (JavaScript)                    │
+│  App.js → src/screens/HomeScreen.js          │
+│  src/components/  opening, scene, chat, mic  │
+│  src/boot/        Skia drawing of the scene  │
+│  src/voice/       push-to-talk conversation  │
+│  src/services/api.js   all backend calls     │
+│  src/native/NativeAuraAudio.js (TurboModule) │
+├──────────────────────────────────────────────┤
+│ Kotlin: audio/AuraAudioModule  record, play  │
+└──────────────────────────────────────────────┘
+        │ GET /health      │ WS /voice
+        ▼                  ▼
+              aura-backend (FastAPI, port 11023)
 ```
 
-## Why React Native + Native Modules
-Most of the UI (screens, navigation, rendering backend data) is plain React Native — fast to build, matches the team's existing JS experience. But four capabilities are impossible in JS/RN alone and require real native Android code exposed back to JS as a "native module":
-
-| Capability | Why it needs native Kotlin | RN build phase |
+| Part | Files | What it does |
 |---|---|---|
-| Notification Listener | Requires `NotificationListenerService`, an Android system service with no JS equivalent | Phase 4 |
-| Accessibility Service | Requires `AccessibilityService` + screen-reading permissions | Phase 8 |
-| Foreground mic service | Requires a persistent foreground `Service` to survive backgrounding | Phase 2 |
-| TV control | Requires ADB-over-network or the Android TV Remote Protocol at the OS level | Phase 6 |
+| Home screen | `screens/HomeScreen.js`, `home/greeting.js` | Full-screen scene, greeting, clock, online/offline icon; chat view while talking |
+| Opening and scene | `components/AuraBoot.js`, `AuraScene.js`, `AuraCore.js`, `boot/` | Skia drawing animated on the UI thread (reanimated); start-up sound; honours reduced motion |
+| Conversation | `voice/useVoiceChat.js`, `conversation.js`, `base64.js` | Hold to talk, chat state, playback; 55 s recording limit, 60 s reply timeout |
+| Chat UI | `components/ChatList.js`, `TalkButton.js`, `LevelBars.js`, `TypingDots.js` | Messages, button, mic level, waiting dots |
+| Theme | `theme/tokens.js` | Colours and type (see `DESIGN.md`) |
+| Audio module | `android/.../audio/AuraAudioModule.kt` | `MediaRecorder` to m4a, queued WAV playback with `MediaPlayer` |
 
-Each is built as a small Kotlin module under `android/app/src/main/java/...`, exposed to JS via `NativeModules`, and stubbed out in `src/native/` until its phase arrives — intentionally not built in Sprint 1.
+Permissions: `INTERNET`, `RECORD_AUDIO`. Android is the tested platform; `ios/`
+is the generated project and is not used.
 
-## Folder Structure
-```
-Mobile App/                    # git root (D:\Personal\My Projects\Mobile App)
-└── AURA/                      # React Native project root — this folder
-    ├── CLAUDE.md  ARCHITECTURE.md  DESIGN.md  SPRINT_STATUS.md  SETUP.md
-    ├── App.js
-    ├── src/
-    │   ├── screens/           # HomeScreen, InboxScreen, TasksScreen, etc.
-    │   ├── services/
-    │   │   └── api.js         # all backend HTTP calls go through here
-    │   └── native/            # JS-side wrappers around native modules (added per phase)
-    └── android/
-        └── app/src/main/java/.../  # Kotlin native modules live here (added per phase)
-```
+### Voice turn (push-to-talk)
 
-## Data & Control Flow
+1. Hold the button: `AuraAudio.start()` records to a temporary file.
+2. Release: the recording is read, the file deleted, and the bytes sent on
+   `WS /voice`. One connection is one conversation.
+3. The backend streams `status`, `transcript`, `reply_delta`, `audio` (each
+   followed by WAV bytes), then `done` or `error`.
+4. Text appears in the chat; each sentence is queued and played. Temporary
+   reply files are deleted after playing.
+5. In the background the app drops a recording in progress and does not speak;
+   the answer still appears in the chat.
 
-### Voice command (continuous listening, Phase 2+)
-1. Foreground mic service captures audio continuously
-2. Streamed to local STT (on-device Whisper) or backend, depending on chosen architecture tier
-3. Transcribed text sent to `POST /command` on the backend
-4. Backend returns a classified action; if it's a **native** action (call, TV control, deep link), the app executes it locally using the relevant native module
-5. If it's a **backend-handled** action (task creation, calendar, financial query), the backend just returns the result to speak
-6. Result spoken via local TTS (Piper/XTTS)
+Speech to text, the model and text to speech all run behind `/voice`; the phone
+does none of them. The app holds no API keys and stores no audio or history.
 
-### Notification monitoring (Phase 4+)
-1. `NotificationListenerService` (Kotlin) intercepts new notifications from WhatsApp, LinkedIn, etc.
-2. Forwards sender + text to the JS layer via the native module bridge
-3. JS layer posts it to the backend (`POST /notifications/ingest`) for logging and the mute/backlog logic
-4. If notifications are unmuted, the app speaks the alert immediately via local TTS — no backend round-trip needed for the speaking part itself
+## Planned
 
-## What Lives Where — Mobile vs. Backend
+| Capability | Why it needs native Kotlin | Phase |
+|---|---|---|
+| Foreground mic service (continuous call mode) | A foreground `Service` with a notification to keep listening in the background | 2 |
+| Notification Listener | `NotificationListenerService` | 4 |
+| TV control | ADB over network or the Android TV Remote protocol | 6 |
+| Accessibility Service | `AccessibilityService` and screen reading | 8 |
+
+Each gets a small Kotlin module exposed to JS from `src/native/`, built only
+when its phase arrives.
+
+- **Continuous call mode (Sprint 3–4):** the mic stays open, speech start and
+  end are detected, the user can interrupt a reply. `/voice` and its queue limit
+  will need to change for this.
+- **Typed questions (Sprint 3–4)** and **command routing:** the backend
+  classifies a request; native actions (calls, TV, deep links) run on the phone.
+- **Notifications (Phase 4):** forwarded to the backend for logging and muting.
+
+## What lives where
+
 | Concern | Mobile | Backend |
 |---|---|---|
-| Mic capture, TTS playback | ✅ | — |
-| Notification interception | ✅ | Logging/mute-state only |
-| Native device actions (calls, TV, deep links) | ✅ execution | Classification only |
-| Claude reasoning, MoM generation, financial aggregation | — | ✅ |
-| Data persistence (tasks, MoM, financial records) | — | ✅ |
-| Sensitive document storage | — | ✅ (S3, never on-device) |
+| Mic capture, audio playback | yes | |
+| Speech to text, model, text to speech | | yes |
+| Native device actions (planned) | execution | classification |
+| Data storage (planned) | | yes |
 
-## Security Notes Specific to Mobile
-- Passwords used in WebView automation (EPFO, Swishy) are filled via Android's OS-level autofill — never typed by the app itself from voice/STT.
-- OTP entry always happens in the visible WebView, typed by the user directly — the app never reads or intercepts that field.
-- The Accessibility Service module has a hard-coded deny-list preventing it from acting on any screen identified as a payment-confirmation or credential-entry context.
+## Security rules (apply when the features are built)
 
-## Tech Stack
-React Native (JavaScript) · Kotlin (native modules) · Android SDK · Google Cast SDK · on-device Whisper/Piper or XTTS-lite for local voice processing
+- Passwords in WebView automation are filled by Android's autofill, never typed
+  by the app from voice.
+- OTPs are typed by the user in a visible WebView; the app never reads them.
+- The Accessibility Service must hard-block payment and credential screens.
+
+## Folder structure
+
+```
+AURA/                      # git root and React Native project
+├── App.js
+├── src/                   # screens, components, boot, voice, home, services, native, theme
+├── android/               # Kotlin audio module under app/src/main/java
+├── __tests__/             # Jest
+└── aura.bat               # start / stop / status for emulator, Metro and app
+```
+
+## Tech stack
+
+React Native 0.89 (JavaScript, new architecture) · Kotlin · React Native Skia ·
+Reanimated · react-native-sound · Jest

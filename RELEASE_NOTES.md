@@ -1,3 +1,45 @@
+### Version: 0.0.2
+**Release Date: [25/12/2026]**
+
+**New Feature - Talk to AURA:**
+
+**A) Option to Ask a Question by Voice:**
+
+1. Hold the "Hold to talk" button, speak in Hindi or English, and release to send.
+2. The question and the answer are shown on a chat screen.
+3. The answer is also spoken, one sentence at a time.
+4. AURA remembers the current conversation, so follow-up questions can be asked.
+
+
+**New Feature - Opening and Home Screen:**
+
+**B) Option to See AURA Start Up:**
+
+1. The app now has its own icon and opens with an animation with sound. Tap to skip it.
+2. Four cards in the opening show what AURA can do.
+3. The full-screen home screen shows a greeting, the date, the time and a small online or offline icon.
+4. The animation stays still when "reduce motion" is turned on.
+
+
+**Enhancement - Reliability:**
+
+1. **Quiet in the Background:**
+   a) An answer that arrives after you leave the app is shown in the chat but not spoken.
+
+2. **Microphone:**
+   a) The screen no longer stays on "Listening..." if you leave the app as the microphone starts.
+
+
+**Known Limitations:**
+
+1. This is a development build for the emulator. It has not been tested on a physical phone, and no release build was made.
+2. The backend address is fixed and works from the emulator only.
+3. An answer can take 10 to 30 seconds, because speech is processed on the backend computer.
+4. If the connection drops, AURA forgets the conversation without saying so.
+5. Battery use of the animated home screen has not been measured.
+
+We believe this release makes AURA an assistant you can talk to. You can ask a question by voice, read the answer and hear it.
+
 ### Version: 0.0.1
 **Release Date: [24/12/2026]**
 
