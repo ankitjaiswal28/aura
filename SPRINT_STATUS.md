@@ -69,6 +69,7 @@ right now — don't start unrelated work in it just because a session is open.
 - [ ] Push-to-talk mic input
 - [ ] Basic chat screen
 - [ ] Spoken answer played back
+- [x] Opening animation, animated splash, launcher icon and AURA home screen (added 2026-12-25)
 
 ## Next Sprint (do not start early)
 **Sprint 3–4 — R2: Continuous Listening + Routing**. Backend + Mobile only.

@@ -70,4 +70,5 @@ moving them to this file is part of the first UI task.
 ## Components
 | Component | Use |
 |---|---|
-| `src/components/AuraBoot.js` | Full-screen Skia opening with sound that stays as the home scene. Tap to skip. Still frame with reduce motion. Panels are decoration, not data. |
+| `src/components/AuraBoot.js` | Full-screen Skia splash with sound, then gives way to the home screen. Tap to skip. Still frame with reduce motion. Panels are decoration, not data. |
+| `AuraCore` | Home screen mark: turning arcs and a breathing yellow centre; still with reduce motion |

@@ -155,3 +155,76 @@ for (const [density, size] of Object.entries(sizes)) {
   write(path.join(RES, `mipmap-${density}/ic_launcher.png`), png(size, false));
   write(path.join(RES, `mipmap-${density}/ic_launcher_round.png`), png(size, true));
 }
+
+// Animated splash icon (Android 12 and later): the centre lights up, the arcs turn
+// in and the ring draws itself. Android allows about one second for this.
+const animate = (name, from, to, duration, delay = 0) =>
+  `            <objectAnimator android:propertyName="${name}" android:valueType="floatType"
+                android:valueFrom="${from}" android:valueTo="${to}"
+                android:duration="${duration}" android:startOffset="${delay}"
+                android:interpolator="@android:interpolator/fast_out_slow_in" />
+`;
+
+const target = (name, ...animators) => `    <target android:name="${name}">
+        <aapt:attr name="android:animation">
+            <set>
+${animators.join('')}            </set>
+        </aapt:attr>
+    </target>
+`;
+
+write(
+  path.join(RES, 'drawable/splash_icon.xml'),
+  `<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="288dp" android:height="288dp"
+            android:viewportWidth="108" android:viewportHeight="108">
+            <path android:name="ring" android:pathData="${circle(RING.radius)}"
+                android:strokeColor="${BLUE}" android:strokeWidth="${RING.width}"
+                android:trimPathEnd="0" />
+            <group android:name="arcs" android:pivotX="54" android:pivotY="54">
+                <path android:name="arc" android:pathData="${arcStarts.map(a => arc(ARCS.radius, a, ARCS.sweep)).join('')}"
+                    android:strokeColor="${SKY}" android:strokeWidth="${ARCS.width}"
+                    android:strokeAlpha="0" />
+            </group>
+            <group android:name="core" android:pivotX="54" android:pivotY="54"
+                android:scaleX="0" android:scaleY="0">
+                <path android:pathData="${circle(CORE)}" android:fillColor="${YELLOW}" />
+            </group>
+        </vector>
+    </aapt:attr>
+${target('core', animate('scaleX', 0, 1, 300), animate('scaleY', 0, 1, 300))}${target('arc', animate('strokeAlpha', 0, 1, 350, 150))}${target('arcs', animate('rotation', -180, 0, 850, 150))}${target('ring', animate('trimPathEnd', 0, 1, 700, 250))}</animated-vector>
+`,
+);
+
+// Shown while JavaScript loads: the finished mark, arcs turning and centre pulsing.
+const forever = (name, from, to, duration, repeatMode, interpolator) =>
+  `            <objectAnimator android:propertyName="${name}" android:valueType="floatType"
+                android:valueFrom="${from}" android:valueTo="${to}"
+                android:duration="${duration}" android:repeatCount="infinite"
+                android:repeatMode="${repeatMode}"
+                android:interpolator="@android:interpolator/${interpolator}" />
+`;
+
+write(
+  path.join(RES, 'drawable/splash_loop.xml'),
+  `<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="288dp" android:height="288dp"
+            android:viewportWidth="108" android:viewportHeight="108">
+            <path android:pathData="${circle(RING.radius)}"
+                android:strokeColor="${BLUE}" android:strokeWidth="${RING.width}" />
+            <group android:name="arcs" android:pivotX="54" android:pivotY="54">
+                <path android:pathData="${arcStarts.map(a => arc(ARCS.radius, a, ARCS.sweep)).join('')}"
+                    android:strokeColor="${SKY}" android:strokeWidth="${ARCS.width}" />
+            </group>
+            <group android:name="core" android:pivotX="54" android:pivotY="54">
+                <path android:pathData="${circle(CORE)}" android:fillColor="${YELLOW}" />
+            </group>
+        </vector>
+    </aapt:attr>
+${target('arcs', forever('rotation', 0, 360, 1600, 'restart', 'linear'))}${target('core', forever('scaleX', 1, 1.3, 600, 'reverse', 'accelerate_decelerate'), forever('scaleY', 1, 1.3, 600, 'reverse', 'accelerate_decelerate'))}</animated-vector>
+`,
+);

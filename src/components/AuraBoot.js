@@ -1,5 +1,5 @@
 /**
- * The AURA opening: plays once with sound, then stays as the home scene.
+ * The AURA opening: the animated splash, played once with sound.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -74,7 +74,6 @@ export default function AuraBoot({ status, topInset = 0, onFinished }) {
       if (!reduce) return;
       still.value = true;
       time.value = BUILD_SECONDS;
-      finish();
     });
     const appState = AppState.addEventListener('change', state => {
       const active = state === 'active';
@@ -85,7 +84,8 @@ export default function AuraBoot({ status, topInset = 0, onFinished }) {
     return () => {
       clearTimeout(timer);
       appState.remove();
-      stopSound.current();
+      // After a full play the last of the sound carries into the next screen.
+      if (!done.current) stopSound.current();
     };
     // Runs once per app launch.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

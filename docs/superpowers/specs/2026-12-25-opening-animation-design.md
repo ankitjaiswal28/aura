@@ -62,3 +62,7 @@ React Native 0.89 for Skia and Reanimated; **nothing has been built with them ye
 
 ## Left to the builder
 Skia drawing technique, audio file format, exact error message wording.
+
+## Change after first build
+At Ankit's request the animation is now the splash only. When it ends (or on tap) a plain AURA screen
+shows the name, the backend status and, when offline, the error and Retry.

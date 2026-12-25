@@ -18,6 +18,7 @@ jest.mock('react-native-safe-area-context', () =>
 
 // Stands in for the Skia scene: exposes its status and lets a test finish it.
 jest.mock('../src/components/AuraBoot', () => 'AuraBoot');
+jest.mock('../src/components/AuraCore', () => 'AuraCore');
 
 let renderer;
 
@@ -33,15 +34,28 @@ const finishOpening = () => ReactTestRenderer.act(async () => boot().props.onFin
 const retryButton = () =>
   renderer.root.find(n => n.props.accessibilityRole === 'button' && n.props.onPress);
 
-afterEach(() => checkBackendHealth.mockReset());
+afterEach(() => {
+  ReactTestRenderer.act(() => renderer.unmount());
+  checkBackendHealth.mockReset();
+});
 
 test('tells the scene the backend is online', async () => {
   checkBackendHealth.mockResolvedValue({ status: 'ok' });
   await renderApp();
-  await finishOpening();
 
   expect(boot().props.status).toBe('ok');
+});
+
+test('after the opening a plain AURA screen replaces the animation', async () => {
+  checkBackendHealth.mockResolvedValue({ status: 'ok' });
+  await renderApp();
+  await finishOpening();
+
+  expect(renderer.root.findAllByType('AuraBoot')).toHaveLength(0);
+  expect(screen()).toContain('AURA online');
   expect(screen()).not.toContain('Could not reach backend');
+  expect(renderer.root.findAllByType('AuraCore')).toHaveLength(1);
+  expect(screen()).toMatch(/Good (morning|afternoon|evening)/);
 });
 
 test('shows the error and Retry only after the opening', async () => {
@@ -70,7 +84,7 @@ test('pressing Retry twice quickly starts only one check', async () => {
   });
 
   expect(checkBackendHealth).toHaveBeenCalledTimes(2);
-  expect(boot().props.status).toBe('retrying');
+  expect(screen()).toContain('Checking…');
 });
 
 test('the offline panel still says AURA offline', async () => {

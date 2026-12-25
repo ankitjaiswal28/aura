@@ -78,9 +78,11 @@ test('going to the background stops the sound and does not replay it', async () 
   expect(onFinished).toHaveBeenCalledTimes(1);
 });
 
-test('reduce motion shows the finished scene at once, still with sound', async () => {
+test('reduce motion holds a still scene for the same time, with sound', async () => {
   AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(true);
   await render();
+  expect(onFinished).not.toHaveBeenCalled();
+  await ReactTestRenderer.act(async () => jest.advanceTimersByTime(13100));
   expect(onFinished).toHaveBeenCalledTimes(1);
   expect(playBootSound).toHaveBeenCalledTimes(1);
   expect(stop).not.toHaveBeenCalled();
@@ -98,4 +100,11 @@ test('an app already in the background at start stays silent', async () => {
   AppState.currentState = before;
   expect(stop).toHaveBeenCalled();
   expect(onFinished).toHaveBeenCalledTimes(1);
+});
+
+test('leaving after a natural finish lets the sound ring out', async () => {
+  await render();
+  await ReactTestRenderer.act(async () => jest.advanceTimersByTime(13100));
+  ReactTestRenderer.act(() => renderer.unmount());
+  expect(stop).not.toHaveBeenCalled();
 });
