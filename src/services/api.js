@@ -8,6 +8,8 @@
  * "http://10.0.2.2:11023" to reach your PC's localhost.
  */
 
+import { toBase64, toBytes } from '../voice/base64';
+
 export const API_BASE_URL = 'http://10.0.2.2:11023';
 
 const REQUEST_TIMEOUT_MS = 8000;
@@ -32,4 +34,47 @@ async function request(path) {
 
 export function checkBackendHealth() {
   return request('/health');
+}
+
+/**
+ * The /voice WebSocket. One connection is one conversation.
+ * Recordings go out and spoken sentences come back as base64.
+ */
+export function openVoice({ onEvent, onAudio, onClose }) {
+  const socket = new WebSocket(`${API_BASE_URL.replace(/^http/, 'ws')}/voice`);
+  socket.binaryType = 'arraybuffer';
+  let pending = null;
+  let closedByApp = false;
+
+  socket.onopen = () => {
+    if (pending) socket.send(pending);
+    pending = null;
+  };
+  socket.onmessage = ({ data }) => {
+    if (typeof data !== 'string') {
+      onAudio(toBase64(data));
+      return;
+    }
+    try {
+      onEvent(JSON.parse(data));
+    } catch {
+      // Not a message of ours.
+    }
+  };
+  socket.onclose = () => {
+    if (!closedByApp) onClose();
+  };
+
+  return {
+    send(recording) {
+      const bytes = toBytes(recording);
+      if (socket.readyState === 1) socket.send(bytes);
+      else pending = bytes;
+    },
+    isOpen: () => !closedByApp && socket.readyState <= 1,
+    close() {
+      closedByApp = true;
+      socket.close();
+    },
+  };
 }

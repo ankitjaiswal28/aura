@@ -34,6 +34,14 @@
     "prettier": "2.8.8",
     "react-test-renderer": "19.3.0"
   },
+  "codegenConfig": {
+    "name": "AuraAudioSpec",
+    "type": "modules",
+    "jsSrcsDir": "src/native",
+    "android": {
+      "javaPackageName": "com.aura.audio"
+    }
+  },
   "engines": {
     "node": ">= 22.11.0"
   }

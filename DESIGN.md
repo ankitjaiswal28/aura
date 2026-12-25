@@ -71,4 +71,8 @@ moving them to this file is part of the first UI task.
 | Component | Use |
 |---|---|
 | `src/components/AuraBoot.js` | Full-screen Skia splash with sound, then gives way to the home screen. Tap to skip. Still frame with reduce motion. Panels are decoration, not data. |
+| `TalkButton` | Hold to talk; filled blue while recording, off while a reply is coming; tap to toggle with a screen reader |
+| `ChatList` | User right in blue, AURA left in a panel, errors outlined red with coral text |
+| `LevelBars` | "Listening…" and 12 yellow bars showing mic loudness |
+| `TypingDots` | Waiting line in the chat until the first reply words; still dots with reduce motion |
 | `AuraCore` | Home screen mark: turning arcs and a breathing yellow centre; still with reduce motion |

@@ -9,7 +9,9 @@ import { checkBackendHealth } from '../src/services/api';
 
 jest.mock('../src/services/api', () => ({
   checkBackendHealth: jest.fn(),
+  openVoice: jest.fn(),
 }));
+jest.mock('../src/native/NativeAuraAudio', () => ({ cancel: jest.fn(), stopPlayback: jest.fn() }));
 
 // The real provider renders nothing until the device reports its insets.
 jest.mock('react-native-safe-area-context', () =>
@@ -31,8 +33,7 @@ async function renderApp() {
 const boot = () => renderer.root.findByType('AuraBoot');
 const screen = () => JSON.stringify(renderer.toJSON());
 const finishOpening = () => ReactTestRenderer.act(async () => boot().props.onFinished());
-const retryButton = () =>
-  renderer.root.find(n => n.props.accessibilityRole === 'button' && n.props.onPress);
+const retryButton = () => renderer.root.find(n => n.props.testID === 'retry' && n.props.onPress);
 
 afterEach(() => {
   ReactTestRenderer.act(() => renderer.unmount());
