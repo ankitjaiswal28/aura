@@ -11,6 +11,11 @@ jest.mock('../src/services/api', () => ({
   checkBackendHealth: jest.fn(),
 }));
 
+// The real provider renders nothing until the device reports its insets.
+jest.mock('react-native-safe-area-context', () =>
+  require('react-native-safe-area-context/jest/mock').default,
+);
+
 async function renderApp() {
   let renderer;
   await ReactTestRenderer.act(async () => {
