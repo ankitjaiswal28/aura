@@ -73,3 +73,19 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.jks
+*.p12
+*.p8
+*.pem
+*.mobileprovision
+key.properties
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+secrets.json
+service-account*.json
