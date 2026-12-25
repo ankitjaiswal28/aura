@@ -35,3 +35,10 @@ test('side power lines start at the screen edges', () => {
   expect(starts).toContain(0);
   expect(starts).toContain(l.viewW);
 });
+
+test('home can stretch the upright lines to the ends and into the rings', () => {
+  const l = getLayout(412, 915);
+  const [top, bottom] = getWires({ ...l, lineTop: 0, lineBottom: l.viewH, lineGap: 125 }).slice(4);
+  expect(top).toEqual([[l.cx, 0], [l.cx, l.cy - 125]]);
+  expect(bottom).toEqual([[l.cx, l.viewH], [l.cx, l.cy + 125]]);
+});

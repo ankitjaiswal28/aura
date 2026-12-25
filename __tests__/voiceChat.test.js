@@ -22,6 +22,7 @@ jest.mock('react-native-safe-area-context', () =>
 );
 jest.mock('../src/components/AuraBoot', () => 'AuraBoot');
 jest.mock('../src/components/AuraCore', () => 'AuraCore');
+jest.mock('../src/components/AuraScene', () => 'AuraScene');
 
 const act = ReactTestRenderer.act;
 let renderer;

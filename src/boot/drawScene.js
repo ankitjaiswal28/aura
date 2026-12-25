@@ -193,7 +193,7 @@ function bursts(canvas, t, { cx, cy }) {
 }
 
 // Compass scale on top, frame line along the bottom.
-function frame(canvas, t, { cx, viewW, frameY, compassY }, fonts) {
+function frame(canvas, t, { cx, viewW, frameY, compassY }, fonts, compass) {
   'worklet';
   const f = ease(t - 8.8);
   if (!f) return;
@@ -206,6 +206,7 @@ function frame(canvas, t, { cx, viewW, frameY, compassY }, fonts) {
     [viewW - 16, frameY],
   ];
   polyline(canvas, low, f, paintOf(colors.blue, 1, 2));
+  if (!compass) return;
   const thin = paintOf(colors.blue, 1, 1);
   polyline(canvas, [[cx - 166, compassY + 8], [cx + 166, compassY + 8]], f, thin);
   for (let i = 0; i <= 30 * f; i++) {
@@ -215,60 +216,81 @@ function frame(canvas, t, { cx, viewW, frameY, compassY }, fonts) {
   write(canvas, 'N', cx, compassY, fonts.small, colors.dim);
 }
 
-// Decoration, not real data.
-function panel(canvas, t, x, y, at, title, fonts, body) {
+// Small drawings for the cards, about 36 points wide, centred on (x, y).
+function icon(canvas, name, x, y, color) {
+  'worklet';
+  const line = paintOf(color, 1, 2.2);
+  if (name === 'mic') {
+    card(canvas, x - 7, y - 18, 14, 24, 7, line);
+    arc(canvas, x, y - 1, 13, 0, TAU / 2, line);
+    canvas.drawLine(x, y + 12, x, y + 18, line);
+  } else if (name === 'globe') {
+    canvas.drawCircle(x, y, 17, line);
+    canvas.drawOval({ x: x - 8, y: y - 17, width: 16, height: 34 }, line);
+    canvas.drawLine(x - 17, y, x + 17, y, line);
+  } else if (name === 'chat') {
+    card(canvas, x - 18, y - 16, 36, 26, 6, line);
+    canvas.drawLine(x - 10, y + 10, x - 14, y + 18, line);
+    canvas.drawLine(x - 14, y + 18, x - 2, y + 10, line);
+    canvas.drawLine(x - 9, y - 7, x + 9, y - 7, line);
+    canvas.drawLine(x - 9, y + 1, x + 2, y + 1, line);
+  } else {
+    polyline(
+      canvas,
+      [[x - 17, y - 6], [x - 10, y - 6], [x - 1, y - 15], [x - 1, y + 15], [x - 10, y + 6], [x - 17, y + 6], [x - 17, y - 6]],
+      1,
+      line,
+    );
+    arc(canvas, x + 1, y, 9, -TAU / 8, TAU / 4, line);
+    arc(canvas, x + 1, y, 17, -TAU / 8, TAU / 4, line);
+  }
+}
+
+// One thing AURA can do today. Only list what the app really does.
+function feature(canvas, t, x, y, at, fonts, [name, color, title, detail]) {
   'worklet';
   const f = ease((t - at) / 0.6);
   if (!f) return;
   const top = y + (1 - f) * 24;
-  card(canvas, x, top, 182, 124, 12, paintOf(colors.panel, 0.4 * f));
+  card(canvas, x, top, 182, 124, 12, paintOf(colors.panel, f));
   card(canvas, x, top, 182, 124, 12, paintOf(colors.blue, f, 0.8));
   if (f <= 0.8) return;
-  write(canvas, title, x + 12, y + 20, fonts.small, colors.dim, f, false);
-  body(x, y);
+  icon(canvas, name, x + 91, y + 38, color);
+  write(canvas, title, x + 91, y + 86, fonts.medium, colors.ink, f);
+  write(canvas, detail, x + 91, y + 107, fonts.small, colors.dim, f);
 }
 
-function panels(canvas, t, { cx, topPanelY, bottomPanelY }, fonts) {
+function features(canvas, t, { cx, topPanelY, bottomPanelY }, fonts) {
   'worklet';
   const left = cx - 190;
   const right = cx + 8;
-  panel(canvas, t, left, topPanelY, 9.4, 'Activity', fonts, (x, y) => {
-    'worklet';
-    const paint = paintOf(colors.green);
-    for (let i = 0; i < 14; i++) {
-      const h = 16 + 62 * Math.abs(Math.sin(t * 2 + i * 0.8));
-      canvas.drawRect({ x: x + 13 + i * 11.5, y: y + 112 - h, width: 6, height: h }, paint);
-    }
-  });
-  panel(canvas, t, right, topPanelY, 9.9, 'Signal', fonts, (x, y) => {
-    'worklet';
-    const paint = paintOf(colors.yellow);
-    for (let i = 0; i < 78; i++) {
-      const h = 2 + 60 * Math.abs(Math.sin(t * 6 + i * 0.55) * Math.sin(i * 0.11 + t));
-      canvas.drawRect({ x: x + 13 + i * 2, y: y + 72 - h / 2, width: 1.2, height: h }, paint);
-    }
-  });
-  panel(canvas, t, left, bottomPanelY, 10.4, 'Radar', fonts, (x, y) => {
-    'worklet';
-    const rx = x + 91;
-    const ry = y + 72;
-    const circle = paintOf(colors.blue, 1, 1);
-    canvas.drawCircle(rx, ry, 16, circle);
-    canvas.drawCircle(rx, ry, 30, circle);
-    canvas.drawCircle(rx, ry, 42, circle);
-    canvas.drawLine(rx, ry, rx + Math.cos(t * 2) * 42, ry + Math.sin(t * 2) * 42, paintOf(colors.ink, 1, 1.5));
-    dot(canvas, rx + 20, ry - 13, 3, colors.yellow, 1, 8);
-  });
-  panel(canvas, t, right, bottomPanelY, 10.9, 'Data flow', fonts, (x, y) => {
-    'worklet';
-    [colors.sky, colors.blue, colors.yellow].forEach((color, k) => {
-      const points = [];
-      for (let i = 0; i < 21; i++) {
-        points.push([x + 12 + i * 7.9, y + 48 + k * 25 + Math.sin(i * 0.7 + t * 3 + k * 2) * 10]);
-      }
-      polyline(canvas, points, 1, paintOf(color, 1, 1.5));
-    });
-  });
+  feature(canvas, t, left, topPanelY, 9.4, fonts, ['mic', colors.green, 'Hold and talk', 'Just speak']);
+  feature(canvas, t, right, topPanelY, 9.9, fonts, ['globe', colors.yellow, 'Hindi + English', 'Mix them freely']);
+  feature(canvas, t, left, bottomPanelY, 10.4, fonts, ['chat', colors.sky, 'See your words', 'Chat on screen']);
+  feature(canvas, t, right, bottomPanelY, 10.9, fonts, ['sound', colors.blue, 'Hear the answer', 'AURA speaks back']);
+}
+
+// Home only: the yellow core keeps breathing and sends ripples over the whole
+// screen, where small dots blink.
+function pulse(canvas, t, { cx, cy, viewW, viewH }) {
+  'worklet';
+  const breath = 0.5 + 0.5 * Math.sin(t * 2.4);
+  dot(canvas, cx, cy, 16 + 10 * breath, colors.yellow, 0.25 + 0.2 * breath, 40);
+  const reach = Math.hypot(viewW, viewH) / 2;
+  for (let k = 0; k < 3; k++) {
+    const u = (t * 0.16 + k / 3) % 1;
+    canvas.drawCircle(cx, cy, 24 + reach * u, paintOf(colors.yellow, 0.55 * (1 - u), 1.5));
+  }
+  // Small yellow and blue dots blinking all over the screen, each in its own time.
+  const tints = [colors.yellow, colors.blue, colors.sky];
+  for (let i = 0; i < 90; i++) {
+    // Fractions of irrational steps scatter the dots without clumps.
+    const x = ((i * 0.618034 + 0.05) % 1) * viewW;
+    const y = ((i * 0.754878 + 0.03) % 1) * viewH;
+    const blink = Math.pow(0.5 + 0.5 * Math.sin(t * (1.6 + (i % 5) * 0.45) + i * 2.1), 3);
+    if (blink < 0.05) continue;
+    dot(canvas, x, y, i % 4 ? 1.8 : 2.8, tints[i % 3], blink, 10);
+  }
 }
 
 // The name and the backend status, with one shockwave.
@@ -287,7 +309,7 @@ function heading(canvas, t, { cx, cy, statusY }, label, fonts) {
   }
 }
 
-export function drawScene(canvas, t, { layout, label, fonts }) {
+export function drawScene(canvas, t, { layout, label, fonts, cards = true }) {
   'worklet';
   canvas.save();
   canvas.scale(layout.scale, layout.scale);
@@ -296,8 +318,24 @@ export function drawScene(canvas, t, { layout, label, fonts }) {
   rings(canvas, t, layout);
   sphere(canvas, t, layout);
   bursts(canvas, t, layout);
-  frame(canvas, t, layout, fonts);
-  panels(canvas, t, layout, fonts);
+  frame(canvas, t, layout, fonts, cards);
+  if (cards) features(canvas, t, layout, fonts);
+  if (!cards) {
+    pulse(canvas, t, layout);
+  }
   heading(canvas, t, layout, label, fonts);
+  canvas.restore();
+}
+
+// The small mark beside the chat: the opening's rings and sphere, `size` points across.
+export function drawCore(canvas, t, size) {
+  'worklet';
+  const centre = { cx: 0, cy: 0 };
+  canvas.save();
+  canvas.translate(size / 2, size / 2);
+  // The widest ring has radius 166.
+  canvas.scale(size / 340, size / 340);
+  rings(canvas, t, centre);
+  sphere(canvas, t, centre);
   canvas.restore();
 }

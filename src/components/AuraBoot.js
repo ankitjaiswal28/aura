@@ -10,10 +10,11 @@ import {
   StyleSheet,
   useWindowDimensions,
 } from 'react-native';
-import { Canvas, Picture, createPicture, matchFont } from '@shopify/react-native-skia';
+import { Canvas, Picture, createPicture } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 
 import { drawScene } from '../boot/drawScene';
+import { sceneFonts } from '../boot/fonts';
 import { getLayout } from '../boot/layout';
 import { playBootSound } from '../boot/sound';
 import { BUILD_SECONDS, statusLabel } from '../boot/timeline';
@@ -31,10 +32,7 @@ export default function AuraBoot({ status, topInset = 0, onFinished }) {
   onFinishedRef.current = onFinished;
 
   const layout = useMemo(() => getLayout(size.width, size.height, topInset), [size, topInset]);
-  const fonts = useMemo(() => {
-    const font = fontSize => matchFont({ fontFamily: 'monospace', fontSize });
-    return { small: font(11), medium: font(17), large: font(40) };
-  }, []);
+  const fonts = useMemo(sceneFonts, []);
   const label = statusLabel(status);
 
   const pending = useSharedValue(0);

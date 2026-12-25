@@ -3,6 +3,7 @@
  */
 
 import React from 'react';
+import { StatusBar } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
 import { checkBackendHealth } from '../src/services/api';
@@ -21,6 +22,7 @@ jest.mock('react-native-safe-area-context', () =>
 // Stands in for the Skia scene: exposes its status and lets a test finish it.
 jest.mock('../src/components/AuraBoot', () => 'AuraBoot');
 jest.mock('../src/components/AuraCore', () => 'AuraCore');
+jest.mock('../src/components/AuraScene', () => 'AuraScene');
 
 let renderer;
 
@@ -54,9 +56,14 @@ test('after the opening a plain AURA screen replaces the animation', async () =>
 
   expect(renderer.root.findAllByType('AuraBoot')).toHaveLength(0);
   expect(screen()).toContain('AURA online');
+  // Home shows it as a small icon, read out by name.
+  const icon = renderer.root.find(n => n.type === 'View' && n.props.testID === 'net');
+  expect(icon.props.accessibilityLabel).toBe('AURA online');
   expect(screen()).not.toContain('Could not reach backend');
-  expect(renderer.root.findAllByType('AuraCore')).toHaveLength(1);
+  expect(renderer.root.findAllByType('AuraScene')).toHaveLength(1);
   expect(screen()).toMatch(/Good (morning|afternoon|evening)/);
+  // Full screen, like the opening.
+  expect(renderer.root.findByType(StatusBar).props.hidden).toBe(true);
 });
 
 test('shows the error and Retry only after the opening', async () => {
