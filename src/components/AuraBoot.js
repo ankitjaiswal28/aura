@@ -17,7 +17,7 @@ import { drawScene } from '../boot/drawScene';
 import { getLayout } from '../boot/layout';
 import { playBootSound } from '../boot/sound';
 import { BUILD_SECONDS, statusLabel } from '../boot/timeline';
-import { aurora } from '../theme/tokens';
+import { colors } from '../theme/tokens';
 
 export default function AuraBoot({ status, onFinished }) {
   const window = useWindowDimensions();
@@ -104,5 +104,5 @@ export default function AuraBoot({ status, onFinished }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: aurora.bg },
+  fill: { flex: 1, backgroundColor: colors.bg },
 });

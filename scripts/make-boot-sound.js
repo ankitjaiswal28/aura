@@ -1,3 +1,4 @@
+/* eslint-env node */
 // Renders the opening's start-up sound to a WAV file. Run by hand:
 //   node scripts/make-boot-sound.js
 // The notes are copied from aura-web/lib/boot.js (soundPlan).

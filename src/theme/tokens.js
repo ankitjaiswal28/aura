@@ -1,25 +1,15 @@
-// Colour tokens. See DESIGN.md.
+// Colour tokens, the same as aura-web/app/globals.css. See DESIGN.md.
 export const colors = {
-  bg: '#0B0F1E',
-  panel: 'rgba(30,25,55,0.55)',
-  edge: 'rgba(139,92,246,0.28)',
-  edgeStrong: 'rgba(56,189,248,0.5)',
-  ink: '#EAF4FF',
-  dim: '#94A3B8',
-  violet: '#8B5CF6',
-  blue: '#38BDF8',
+  bg: '#121212',
+  panel: 'rgba(48,49,52,0.55)',
+  edge: 'rgba(138,180,248,0.28)',
+  edgeStrong: 'rgba(66,133,244,0.6)',
+  ink: '#FFFFFF',
+  dim: '#9AA0A6',
+  sky: '#8AB4F8',
+  blue: '#4285F4',
+  red: '#EA4335',
   coral: '#ff8a80',
-  green: '#6EE7B7',
-};
-
-// The opening animation and the scene it leaves on the home screen.
-export const aurora = {
-  bg: '#060A18',
-  glow: '#122457',
-  cyan: '#22D3EE',
-  blue: '#3B82F6',
-  indigo: '#818CF8',
-  pink: '#E879F9',
-  ink: '#EAF4FF',
-  dim: '#8EA3C4',
+  green: '#34A853',
+  yellow: '#FBBC05',
 };

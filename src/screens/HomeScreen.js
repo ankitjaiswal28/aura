@@ -1,37 +1,84 @@
 /**
- * HomeScreen — Sprint 1 placeholder.
- * Confirms the app builds and talks to the backend's /health endpoint.
+ * HomeScreen — the AURA scene, with the backend health check.
  */
-import React, {useEffect, useState} from 'react';
-import {View, Text, StyleSheet, ActivityIndicator} from 'react-native';
-import {checkBackendHealth} from '../services/api';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import AuraBoot from '../components/AuraBoot';
+import { statusLabel } from '../boot/timeline';
+import { checkBackendHealth } from '../services/api';
+import { colors } from '../theme/tokens';
 
 export default function HomeScreen() {
   const [status, setStatus] = useState('checking');
+  const [opened, setOpened] = useState(false);
+  const checking = useRef(false);
+  const insets = useSafeAreaInsets();
 
-  useEffect(() => {
+  const check = useCallback(() => {
+    if (checking.current) return;
+    checking.current = true;
     checkBackendHealth()
       .then(() => setStatus('ok'))
-      .catch(() => setStatus('error'));
+      .catch(() => setStatus('error'))
+      .finally(() => {
+        checking.current = false;
+      });
   }, []);
 
+  useEffect(check, [check]);
+
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(statusLabel(status));
+  }, [status]);
+
+  const retry = () => {
+    if (checking.current) return;
+    setStatus('retrying');
+    check();
+  };
+
+  const offline = status === 'error' || status === 'retrying';
+
   return (
-    <View style={styles.center}>
-      <Text style={styles.title}>AURA</Text>
-      {status === 'checking' && <ActivityIndicator color="#2FE6E0" />}
-      {status === 'ok' && <Text style={styles.ok}>Backend connected ✓</Text>}
-      {status === 'error' && (
-        <Text style={styles.err}>
-          Could not reach backend. Check API_BASE_URL in src/services/api.js
-        </Text>
+    <View style={styles.fill}>
+      <AuraBoot status={status} onFinished={() => setOpened(true)} />
+      {opened && offline && (
+        <View style={[styles.offline, { paddingBottom: insets.bottom + 16 }]}>
+          <Text style={styles.error}>
+            Could not reach backend. Check API_BASE_URL in src/services/api.js
+          </Text>
+          <Pressable style={styles.retry} onPress={retry} accessibilityRole="button">
+            <Text style={styles.retryText}>{status === 'retrying' ? 'Checking…' : 'Retry'}</Text>
+          </Pressable>
+        </View>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  center: {flex: 1, alignItems: 'center', justifyContent: 'center'},
-  title: {color: '#2FE6E0', fontSize: 40, fontWeight: '800', marginBottom: 20, letterSpacing: 2},
-  ok: {color: '#6EE7B7', fontSize: 14},
-  err: {color: '#FF6B6B', fontSize: 13, textAlign: 'center', paddingHorizontal: 30},
+  fill: { flex: 1 },
+  offline: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    backgroundColor: colors.bg,
+  },
+  error: { color: colors.coral, fontSize: 14, textAlign: 'center', marginBottom: 12 },
+  retry: {
+    minHeight: 48,
+    minWidth: 120,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.blue,
+  },
+  retryText: { color: colors.ink, fontSize: 16 },
 });

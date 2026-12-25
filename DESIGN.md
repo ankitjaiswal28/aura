@@ -20,21 +20,24 @@ with a token or a safety rule, the token or rule wins — say so. If a skill is
 not installed in Claude Code, stop and say so; don't improvise another look.
 
 ## Brand look (fixed)
-Near-black HUD background, violet→blue gradient accent, glass-style panels.
+Dark grey HUD background, Google-inspired colours (blue leads), glass-style panels.
+Same tokens as `aura-web`. Changed from violet and blue on 2026-12-25 at the owner's request.
 
 ## Colour tokens (fixed)
 | Token | Value | Use |
 |---|---|---|
-| `bg` | `#0B0F1E` | Page / screen background |
-| `panel` | `rgba(30,25,55,0.55)` | Glass panels / cards |
-| `edge` | `rgba(139,92,246,0.28)` | Default border |
-| `edgeStrong` | `rgba(56,189,248,0.5)` | Hover / focus / active border |
-| `ink` | `#EAF4FF` | Primary text |
-| `dim` | `#94A3B8` | Secondary text, labels |
-| `violet` → `blue` | `#8B5CF6` → `#38BDF8` | Gradient accent (`linear-gradient(90deg,#8B5CF6,#38BDF8)`) |
-| `violet-soft` / `blue-soft` | `rgba(139,92,246,.14)` / `rgba(56,189,248,.14)` | Tinted fills, selected rows |
+| `bg` | `#121212` | Page / screen background |
+| `panel` | `rgba(48,49,52,0.55)` | Glass panels / cards |
+| `edge` | `rgba(138,180,248,0.28)` | Default border |
+| `edgeStrong` | `rgba(66,133,244,0.6)` | Focus / active border |
+| `ink` | `#FFFFFF` | Primary text |
+| `dim` | `#9AA0A6` | Secondary text, labels |
+| `blue` | `#4285F4` | Main accent |
+| `sky` | `#8AB4F8` | Supporting accent |
+| `yellow` | `#FBBC05` | Energy: centre spark, shockwave, a power line |
+| `red` | `#EA4335` | A power line. Decoration only |
 | `coral` | `#ff8a80` | Errors, destructive, payment/credential warnings |
-| `green` | `#6EE7B7` | Success, healthy status |
+| `green` | `#34A853` | Success, healthy status, a power line |
 
 Brand rules: gradient text only on large display text, never body; status is
 never conveyed by colour alone; body text keeps 4.5:1 contrast on `bg`; dark
@@ -45,21 +48,9 @@ Body: system sans. Data, labels, numbers, timestamps: monospace. Exact stacks
 are in the wiring section below. Type scale, spacing and radius are decided by
 `ui-ux-pro-max` / `design-system` and then recorded here.
 
-## Tokens file (`src/theme/tokens.js`)
-```js
-export const colors = {
-  bg: '#0B0F1E',
-  panel: 'rgba(30,25,55,0.55)',
-  edge: 'rgba(139,92,246,0.28)',
-  edgeStrong: 'rgba(56,189,248,0.5)',
-  ink: '#EAF4FF',
-  dim: '#94A3B8',
-  violet: '#8B5CF6',
-  blue: '#38BDF8',
-  coral: '#ff8a80',
-  green: '#6EE7B7',
-};
-```
+## Tokens file
+`src/theme/tokens.js` holds the values above.
+
 The gradient needs a linear-gradient package — ask before adding one. Spacing,
 radius and motion values are decided by the skills and then added to this
 file. `App.js` and `src/screens/HomeScreen.js` still hold inline colours;
@@ -75,3 +66,8 @@ moving them to this file is part of the first UI task.
 - Every state (loading, empty, error) exists; no hardcoded colours.
 - Checked with the system font size increased and reduce-motion on.
 - Irreversible actions go through a confirmation sheet.
+
+## Components
+| Component | Use |
+|---|---|
+| `src/components/AuraBoot.js` | Full-screen Skia opening with sound that stays as the home scene. Tap to skip. Still frame with reduce motion. Panels are decoration, not data. |
