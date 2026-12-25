@@ -55,13 +55,15 @@ right now — don't start unrelated work in it just because a session is open.
 ## Sprint 2 Checklist (current)
 **Sprint 2 — R1: Core Voice Loop**. Backend + Mobile only.
 
-**Decided (2026-12-25, design still in progress)**
+**Decided (2026-12-25)** — design: `aura-backend/docs/superpowers/specs/2026-12-25-core-voice-loop-design.md`
 - STT and TTS run on the backend (laptop), with local Whisper and Piper.
+- Replies stream over a WebSocket; AURA answers in the user's language, in a male voice (Hindi: `hi_IN-pratham-medium`).
+- Reply model: start with `claude-haiku-5-5`; switchable to OpenAI or Gemini by settings.
 - AURA remembers the current conversation only; it is not saved to the database. Saved history moves to Sprint 5–6.
 
 **Backend**
-- [ ] STT→Claude→TTS loop
-- [ ] System prompt
+- [x] STT→Claude→TTS loop
+- [x] System prompt
 
 **Mobile**
 - [ ] Push-to-talk mic input
@@ -87,4 +89,4 @@ condensed version Claude Code actually needs.
 The same file exists in `aura-backend`, `aura-web` and the mobile project (`AURA`, in both `Mobile App` and `Mobile App\AURA`).
 When you tick a box in one repo, copy the updated file over the other two
 (or tell the user to) so every Claude Code session sees the same state.
-Last synced: 2026-12-25 (Sprint 2 decisions; saved conversation history moved to Sprint 5–6).
+Last synced: 2026-12-25 (Sprint 2 backend loop and system prompt done; mobile items open).
