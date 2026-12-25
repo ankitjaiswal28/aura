@@ -108,6 +108,11 @@ export default function useVoiceChat() {
       }
       AuraAudio.stopPlayback();
       await AuraAudio.start();
+      // The app may have left while the microphone was starting.
+      if (current.dropped) {
+        AuraAudio.cancel();
+        return false;
+      }
       current.since = Date.now();
       setLevels([]);
       setRecording(true);

@@ -174,3 +174,16 @@ test('an answer that arrives while the app is in the background is shown but not
   expect(AuraAudio.play).toHaveBeenCalledTimes(1);
   expect(AuraAudio.play).toHaveBeenCalledWith('TkVY');
 });
+
+test('a microphone that starts after the app has left does not leave the screen listening', async () => {
+  let started;
+  AuraAudio.start.mockReturnValue(new Promise(resolve => (started = resolve)));
+  await pressIn();
+  await appState('background');
+  AuraAudio.cancel.mockClear();
+  await act(async () => started());
+  expect(screen()).not.toContain('Listening');
+  expect(AuraAudio.cancel).toHaveBeenCalled();
+  await pressOut();
+  expect(openVoice).not.toHaveBeenCalled();
+});
