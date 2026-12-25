@@ -16,9 +16,11 @@ echo Usage: aura.bat start ^| stop ^| status
 exit /b 1
 
 :start
+set "FRESH="
 "%ADB%" -s %DEVICE% get-state >nul 2>&1
 if not errorlevel 1 goto boot
 echo Starting emulator...
+set "FRESH=1"
 start "AURA emulator" /min "%SDK%\emulator\emulator.exe" -avd Pixel_8 -port 5554
 
 :boot
@@ -41,8 +43,20 @@ curl -s -m 3 http://localhost:8081/status | findstr "packager-status:running" >n
 if not errorlevel 1 goto app
 echo Starting Metro...
 start "AURA Metro" /min cmd /c npm start
+set /a TRIES=0
+:metroloop
+ping -n 3 127.0.0.1 >nul
+curl -s -m 3 http://localhost:8081/status | findstr "packager-status:running" >nul
+if not errorlevel 1 goto app
+set /a TRIES+=1
+if %TRIES% lss 30 goto metroloop
+echo Metro did not start. Check the "AURA Metro" window.
+exit /b 1
 
 :app
+rem Without this link the app shows "Unable to load script".
+"%ADB%" -s %DEVICE% reverse tcp:8081 tcp:8081 >nul
+if errorlevel 1 echo NOTE: could not link the emulator to Metro.
 rem Java cannot create its socket file in AppData\Local\Temp on this PC,
 rem so point it at another folder for this build.
 if not exist "%USERPROFILE%\.gradle\sock" mkdir "%USERPROFILE%\.gradle\sock"
@@ -50,6 +64,14 @@ set "JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=%USERPROFILE:\=/%/.gradle/soc
 echo Building and launching the app...
 call npx react-native run-android --device %DEVICE% --no-packager
 if errorlevel 1 exit /b 1
+if not defined FRESH goto backend
+rem A just-booted emulator can be too slow for the first load, so open the app again.
+echo Letting the emulator settle, then reopening the app...
+ping -n 46 127.0.0.1 >nul
+"%ADB%" -s %DEVICE% shell am force-stop com.aura
+"%ADB%" -s %DEVICE% shell am start -n com.aura/.MainActivity >nul
+
+:backend
 curl -s -m 5 http://localhost:11023/health >nul 2>&1
 if errorlevel 1 echo NOTE: the backend is not answering on port 11023.
 exit /b 0
