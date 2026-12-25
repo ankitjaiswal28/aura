@@ -158,3 +158,19 @@ test('going to the background drops the recording and stops the voice', async ()
   await pressOut();
   expect(openVoice).not.toHaveBeenCalled();
 });
+
+const appState = state => act(async () => appStateListeners.forEach(listener => listener(state)));
+
+test('an answer that arrives while the app is in the background is shown but not spoken', async () => {
+  await say();
+  await appState('background');
+  await receive({ type: 'reply_delta', text: 'सब बढ़िया।' });
+  await act(async () => socket.onAudio('V0FW'));
+  expect(AuraAudio.play).not.toHaveBeenCalled();
+  expect(screen()).toContain('सब बढ़िया।');
+
+  await appState('active');
+  await act(async () => socket.onAudio('TkVY'));
+  expect(AuraAudio.play).toHaveBeenCalledTimes(1);
+  expect(AuraAudio.play).toHaveBeenCalledWith('TkVY');
+});

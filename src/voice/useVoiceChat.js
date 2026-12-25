@@ -25,6 +25,7 @@ export default function useVoiceChat() {
   const waiting = useRef(false);
   const silence = useRef(null);
   const playing = useRef(0);
+  const background = useRef(false);
 
   const endTurn = useCallback(() => {
     waiting.current = false;
@@ -64,6 +65,8 @@ export default function useVoiceChat() {
       onAudio: sound => {
         if (!current()) return;
         if (waiting.current) awaitBackend();
+        // The answer stays in the chat; AURA does not talk from the background.
+        if (background.current) return;
         playing.current += 1;
         setSpeaking(true);
         AuraAudio.play(sound)
@@ -165,7 +168,8 @@ export default function useVoiceChat() {
       AuraAudio.stopPlayback();
     };
     const appState = AppState.addEventListener('change', state => {
-      if (state === 'background') drop();
+      background.current = state === 'background';
+      if (background.current) drop();
     });
     return () => {
       appState.remove();
