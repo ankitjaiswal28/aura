@@ -90,3 +90,12 @@ test('the screen reader label carries the backend status', async () => {
   await render();
   expect(screen().props.accessibilityLabel).toBe('AURA opening, AURA online');
 });
+
+test('an app already in the background at start stays silent', async () => {
+  const before = AppState.currentState;
+  AppState.currentState = 'background';
+  await render();
+  AppState.currentState = before;
+  expect(stop).toHaveBeenCalled();
+  expect(onFinished).toHaveBeenCalledTimes(1);
+});

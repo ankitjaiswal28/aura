@@ -20,3 +20,23 @@ test('a sound that fails to load stays silent and never throws', async () => {
     stop();
   }).not.toThrow();
 });
+
+test('does not take audio focus from other apps', () => {
+  playBootSound()();
+  expect(require('react-native-sound').setCategory).toHaveBeenCalledWith('Playback', true);
+});
+
+test('a sound stopped before it loads is released once it has', () => {
+  const Sound = require('react-native-sound');
+  const player = { play: jest.fn(), stop: jest.fn(), release: jest.fn() };
+  let loaded;
+  Sound.mockImplementationOnce((file, base, onLoad) => {
+    loaded = onLoad;
+    return player;
+  });
+  playBootSound()();
+  player.release.mockClear();
+  loaded(null);
+  expect(player.release).toHaveBeenCalled();
+  expect(player.play).not.toHaveBeenCalled();
+});

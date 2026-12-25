@@ -72,3 +72,11 @@ test('pressing Retry twice quickly starts only one check', async () => {
   expect(checkBackendHealth).toHaveBeenCalledTimes(2);
   expect(boot().props.status).toBe('retrying');
 });
+
+test('the offline panel still says AURA offline', async () => {
+  checkBackendHealth.mockRejectedValue(new Error('down'));
+  await renderApp();
+  await finishOpening();
+
+  expect(screen()).toContain('AURA offline');
+});

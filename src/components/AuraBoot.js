@@ -19,7 +19,7 @@ import { playBootSound } from '../boot/sound';
 import { BUILD_SECONDS, statusLabel } from '../boot/timeline';
 import { colors } from '../theme/tokens';
 
-export default function AuraBoot({ status, onFinished }) {
+export default function AuraBoot({ status, topInset = 0, onFinished }) {
   const window = useWindowDimensions();
   const [size, setSize] = useState({ width: window.width, height: window.height });
   const [finished, setFinished] = useState(false);
@@ -30,23 +30,28 @@ export default function AuraBoot({ status, onFinished }) {
   const onFinishedRef = useRef(onFinished);
   onFinishedRef.current = onFinished;
 
-  const layout = useMemo(() => getLayout(size.width, size.height), [size]);
+  const layout = useMemo(() => getLayout(size.width, size.height, topInset), [size, topInset]);
   const fonts = useMemo(() => {
     const font = fontSize => matchFont({ fontFamily: 'monospace', fontSize });
     return { small: font(11), medium: font(17), large: font(40) };
   }, []);
   const label = statusLabel(status);
 
+  const pending = useSharedValue(0);
   const clock = useFrameCallback(frame => {
-    if (!still.value) time.value += (frame.timeSincePreviousFrame ?? 0) / 1000;
+    if (still.value) return;
+    pending.value += (frame.timeSincePreviousFrame ?? 0) / 1000;
+    // Redraw at most about 30 times a second.
+    if (pending.value < 0.03) return;
+    time.value += pending.value;
+    pending.value = 0;
   });
 
-  const picture = useDerivedValue(
-    () => createPicture(canvas => {
+  const picture = useDerivedValue(() =>
+    createPicture(canvas => {
       'worklet';
       drawScene(canvas, time.value, { layout, label, fonts });
     }),
-    [layout, label, fonts],
   );
 
   const finish = useCallback(() => {
@@ -76,6 +81,7 @@ export default function AuraBoot({ status, onFinished }) {
       if (!active) skip();
       clock.setActive(active);
     });
+    if (AppState.currentState === 'background') skip();
     return () => {
       clearTimeout(timer);
       appState.remove();

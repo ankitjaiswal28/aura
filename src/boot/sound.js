@@ -16,9 +16,11 @@ export function playBootSound() {
     }
   };
   try {
-    Sound.setCategory('Playback');
+    // Mix with other apps: never stop the user's music.
+    Sound.setCategory('Playback', true);
     sound = new Sound('aura_boot.wav', Sound.MAIN_BUNDLE, error => {
-      if (!error && !done) sound.play(finish);
+      if (done) sound.release();
+      else if (!error) sound.play(finish);
     });
   } catch {
     done = true;

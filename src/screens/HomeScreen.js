@@ -43,9 +43,10 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.fill}>
-      <AuraBoot status={status} onFinished={() => setOpened(true)} />
+      <AuraBoot status={status} topInset={insets.top} onFinished={() => setOpened(true)} />
       {opened && offline && (
         <View style={[styles.offline, { paddingBottom: insets.bottom + 16 }]}>
+          <Text style={styles.status}>{statusLabel(status)}</Text>
           <Text style={styles.error}>
             Could not reach backend. Check API_BASE_URL in src/services/api.js
           </Text>
@@ -70,10 +71,12 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     backgroundColor: colors.bg,
   },
+  status: { color: colors.ink, fontSize: 17, marginBottom: 8 },
   error: { color: colors.coral, fontSize: 14, textAlign: 'center', marginBottom: 12 },
   retry: {
     minHeight: 48,
     minWidth: 120,
+    paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,

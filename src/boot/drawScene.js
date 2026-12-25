@@ -17,26 +17,31 @@ function ease(x) {
   return 1 - Math.pow(1 - clamp(x), 3);
 }
 
-function paintOf(color, alpha = 1, width = 0) {
+// Paints are kept between frames: making hundreds per frame drops the frame rate.
+// Never change a returned paint; ask for the variant you need.
+function paintOf(color, alpha = 1, width = 0, blur = 0, dashed = false) {
   'worklet';
+  const step = Math.round(clamp(alpha) * 20);
+  const key = `${color}|${step}|${width}|${blur}|${dashed}`;
+  const cache = global.auraPaints || (global.auraPaints = {});
+  if (cache[key]) return cache[key];
   const paint = Skia.Paint();
   paint.setAntiAlias(true);
   paint.setColor(Skia.Color(color));
-  paint.setAlphaf(clamp(alpha));
+  paint.setAlphaf(step / 20);
   if (width) {
     paint.setStyle(PaintStyle.Stroke);
     paint.setStrokeWidth(width);
   }
+  if (blur) paint.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, blur, true));
+  if (dashed) paint.setPathEffect(Skia.PathEffect.MakeDash([2, 5], 0));
+  cache[key] = paint;
   return paint;
 }
 
 function dot(canvas, x, y, radius, color, alpha = 1, glow = 0) {
   'worklet';
-  if (glow) {
-    const halo = paintOf(color, alpha);
-    halo.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, glow / 2, true));
-    canvas.drawCircle(x, y, radius * 1.6, halo);
-  }
+  if (glow) canvas.drawCircle(x, y, radius * 1.6, paintOf(color, alpha, 0, glow / 2));
   canvas.drawCircle(x, y, radius, paintOf(color, alpha));
 }
 
@@ -129,9 +134,8 @@ function rings(canvas, t, { cx, cy }) {
   list.forEach(([radius, color, width, speed, at], k) => {
     const f = ease((t - at) / 1.2);
     if (!f) return;
-    const paint = paintOf(color, 1, width);
+    const paint = paintOf(color, 1, width, 0, k === 1);
     if (k === 1) {
-      paint.setPathEffect(Skia.PathEffect.MakeDash([2, 5], 0));
       // A full 360 degree arc draws nothing on some devices, so stop just short.
       arc(canvas, cx, cy, radius, t * speed, TAU * Math.min(f, 0.999), paint);
       return;
@@ -155,12 +159,11 @@ function sphere(canvas, t, { cx, cy }) {
     cy + y * 86,
     x * sin + z * cos,
   ]);
-  const link = paintOf(colors.blue, 1, 0.7);
   LINKS.forEach(([i, j]) => {
     const a = points[i];
     const b = points[j];
     if (!a || !b) return;
-    link.setAlphaf(0.2 + (0.25 * (a[2] + 1)) / 2);
+    const link = paintOf(colors.blue, 0.2 + (0.25 * (a[2] + 1)) / 2, 0.7);
     canvas.drawLine(a[0], a[1], b[0], b[1], link);
   });
   points.forEach(([x, y, z], i) => {
@@ -190,7 +193,7 @@ function bursts(canvas, t, { cx, cy }) {
 }
 
 // Compass scale on top, frame line along the bottom.
-function frame(canvas, t, { cx, viewW, frameY }, fonts) {
+function frame(canvas, t, { cx, viewW, frameY, compassY }, fonts) {
   'worklet';
   const f = ease(t - 8.8);
   if (!f) return;
@@ -204,12 +207,12 @@ function frame(canvas, t, { cx, viewW, frameY }, fonts) {
   ];
   polyline(canvas, low, f, paintOf(colors.blue, 1, 2));
   const thin = paintOf(colors.blue, 1, 1);
-  polyline(canvas, [[cx - 166, 52], [cx + 166, 52]], f, thin);
+  polyline(canvas, [[cx - 166, compassY + 8], [cx + 166, compassY + 8]], f, thin);
   for (let i = 0; i <= 30 * f; i++) {
     const x = cx - 166 + i * 11.06;
-    canvas.drawLine(x, 52, x, 52 + (i % 5 ? 5 : 11), thin);
+    canvas.drawLine(x, compassY + 8, x, compassY + 8 + (i % 5 ? 5 : 11), thin);
   }
-  write(canvas, 'N', cx, 44, fonts.small, colors.dim);
+  write(canvas, 'N', cx, compassY, fonts.small, colors.dim);
 }
 
 // Decoration, not real data.
@@ -277,7 +280,8 @@ function heading(canvas, t, { cx, cy, statusY }, label, fonts) {
   dot(canvas, cx, cy, 14, colors.yellow, on * 0.45, 28);
   write(canvas, 'AURA', cx, cy + 13, fonts.large, colors.ink, on);
   write(canvas, label, cx, statusY, fonts.medium, colors.ink, on);
-  const wave = clamp((t - 11.6) / 1.6);
+  // The wave is gone by 13 s, so the finished still frame has no stray ring.
+  const wave = clamp((t - 11.6) / 1.4);
   if (wave < 1) {
     canvas.drawCircle(cx, cy, 90 + wave * 400, paintOf(colors.yellow, 1 - wave, 2));
   }
